@@ -239,6 +239,30 @@ What it does, in order:
 
 An unknown token, a bad `reboot=` value, a plan with nothing to do, or a plan combined with an argument is refused with status 2 before anything runs. `CARINO_SETUP_LOG=<file>` picks the log path (default `carino-setup-YYYYmmdd-HHMMSS.log` in the current folder, none on a dry run). Several casks run a macOS installer through `sudo` (Windows App, Microsoft Teams, Google Drive, Wireshark, BasicTeX, Spyder, Weasis), as do the Homebrew install and `softwareupdate -i`. With a terminal, a plan asks for the password once at the start (`sudo -v`) and keeps it fresh until the end. Without a terminal those steps fail unless `sudo` needs no password, and the script says so before it starts. `CARINO_SETUP_FAKE=1` is the test hook: it forces a dry run and skips the macOS probes, and `CARINO_SETUP_MACOS`, `_ARCH` and `_ROOT=1` shape the fake Mac.
 
+## Dependencies per platform
+
+The site (`index.html`, the plan builder): any current browser, nothing to install.
+
+| | Run the script | Test |
+|---|---|---|
+| **Linux** | `setup.sh`: bash, curl, and `sudo`, `doas` or `run0` (or root) | bash 4+, ShellCheck, curl and Python 3 (`--network`, `tools/check-*.sh`), podman or docker for `check-packages.sh containers` and the bash 3.2 run of `macos.sh`; `check-winget.sh` reads winget-pkgs on GitHub (gh or `GITHUB_TOKEN`) |
+| **macOS** | `macos.sh`: macOS 15+ on Apple Silicon, the stock `/bin/bash` 3.2 and curl; it installs the Command Line Tools and Homebrew itself | nothing: a dry run under `/bin/bash` (`/bin/bash macos.sh dry-run`), as CI does. `test.sh` and `tools/` run on Linux |
+| **Windows** | `setup.ps1`: Windows 10 or 11, an elevated Windows PowerShell 5.1 or PowerShell 7, winget (App Installer) | `test.ps1` under PowerShell 7 and Windows PowerShell 5.1 |
+
+```
+# Fedora (on an Atomic desktop, inside a toolbox)
+sudo dnf install ShellCheck curl python3 podman
+# Debian 12+ / Ubuntu 22.04+
+sudo apt install shellcheck curl python3 podman
+podman pull docker.io/library/bash:3.2    # optional: test.sh also runs macos.sh under bash 3.2
+```
+
+On Windows (PowerShell 7 beside the built-in 5.1, for `test.ps1`):
+
+```
+winget install --id Microsoft.PowerShell
+```
+
 ## Tests
 
 ```bash
