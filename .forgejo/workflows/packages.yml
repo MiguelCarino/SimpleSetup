@@ -1,0 +1,118 @@
+# Forgejo (moved from .github/workflows/packages.yml, 2026-11-25): on the Beelink's runner.
+#   cheap       on every push to any branch and every pull request that touches a package list.
+#   containers  monthly and by hand. GitHub ran tools/check-packages.sh containers, which starts one
+#               container per distribution itself; the runner here gives a job no container runtime,
+#               so each distribution is its own job running IN that distribution's image instead
+#               (CARINO_PACKAGES_HERE=1 makes the script query the machine it runs on).
+#   issue       opens a Forgejo issue when the monthly run fails.
+name: package names
+
+on:
+  pull_request:
+    paths:
+      - setup.sh                        # the file every package list lives in
+      - tools/check-packages.sh
+      - .forgejo/workflows/packages.yml
+  push:
+    branches: ['**']
+    paths:
+      - setup.sh
+      - tools/check-packages.sh
+  schedule:
+    - cron: "0 6 1 * *"   # the first of each month, package renames are slow and a monthly report is enough to catch them before a user does
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  cheap:
+    runs-on: docker
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Coverage, Flathub identifiers, the Arch repositories and Slackware PACKAGES.TXT
+        run: ./tools/check-packages.sh cheap   # HTTP and text only, affordable on every pull request that touches a package array
+
+  containers:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: docker
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      # Keep each image in step with the leg's default in tools/check-packages.sh
+      # (FEDORA_RELEASE, DEBIAN_SUITE, ... at the bottom of the script).
+      matrix:
+        include:
+          - { leg: fedora,    image: 'docker.io/library/fedora:44' }
+          - { leg: debian,    image: 'docker.io/library/debian:trixie' }
+          - { leg: ubuntu,    image: 'docker.io/library/ubuntu:24.04' }
+          - { leg: opensuse,  image: 'docker.io/opensuse/tumbleweed' }
+          - { leg: el,        image: 'docker.io/library/almalinux:10' }
+          - { leg: alpine,    image: 'docker.io/library/alpine:latest' }
+          - { leg: void,      image: 'ghcr.io/void-linux/void-glibc-full:latest' }
+          - { leg: void-musl, image: 'ghcr.io/void-linux/void-musl-full:latest' }
+    container:
+      image: ${{ matrix.image }}
+    steps:
+      # These images have no Node, so actions/checkout cannot run in them: git
+      # (plus bash and awk where the image lacks them) comes from the
+      # distribution itself, and the repository is fetched with the job token,
+      # the same way checkout would.
+      - name: Install git and bash, fetch the repository
+        shell: sh
+        env:
+          LEG: ${{ matrix.leg }}
+          TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          case $LEG in
+            fedora|el) dnf -y -q install git-core bash gawk >/dev/null ;;
+            debian|ubuntu) apt-get update -qq >/dev/null && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq git ca-certificates >/dev/null ;;
+            opensuse) zypper -n -q install git-core bash gawk >/dev/null ;;
+            alpine) apk add -q git bash >/dev/null ;;
+            void|void-musl) xbps-install -Syu xbps >/dev/null && xbps-install -Sy git bash ca-certificates >/dev/null ;;
+          esac
+          auth=$(printf 'x-access-token:%s' "$TOKEN" | base64 | tr -d '\n')
+          git init -q src
+          cd src
+          git -c "http.extraHeader=AUTHORIZATION: basic $auth" \
+              fetch -q --depth 1 "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
+          git checkout -q FETCH_HEAD
+
+      - name: Resolve every name in the distribution that has to provide it
+        shell: bash
+        working-directory: src
+        env:
+          CARINO_PACKAGES_HERE: '1'
+        run: ./tools/check-packages.sh ${{ matrix.leg }}
+
+  issue:
+    needs: [cheap, containers]
+    if: failure() && github.event_name == 'schedule'
+    runs-on: docker
+    permissions:
+      issues: write
+    steps:
+      - name: Open an issue when a name has gone
+        env:
+          TOKEN: ${{ github.token }}
+          API: ${{ github.server_url }}/api/v1/repos/${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_number }}
+        run: |
+          node - <<'JS'
+          const { TOKEN, API, RUN_URL } = process.env;
+          const h = { Authorization: `token ${TOKEN}`, 'Content-Type': 'application/json' };
+          const get = async (p) => { const r = await fetch(API + p, { headers: h }); if (!r.ok) throw new Error(`${p}: HTTP ${r.status}`); return r.json(); };
+          (async () => {
+            const title = 'Package names no longer resolve';
+            const body = 'The monthly package check failed. See the run log for the names: ' + RUN_URL;
+            const open = await get('/issues?state=open&type=issues&limit=50&q=' + encodeURIComponent(title));
+            if (open.some((i) => i.title === title)) return;   // one open issue at a time, a monthly cron would otherwise file twelve a year for the same rename
+            // Forgejo takes label ids, not names; the "packages" label is used when the repository has one.
+            const label = (await get('/labels?limit=50')).find((l) => l.name === 'packages');
+            const r = await fetch(API + '/issues', { method: 'POST', headers: h,
+              body: JSON.stringify({ title, body, ...(label ? { labels: [label.id] } : {}) }) });
+            if (!r.ok) throw new Error(`creating the issue: HTTP ${r.status} ${await r.text()}`);
+          })().catch((e) => { console.error(`::error::${e.message}`); process.exit(1); });
+          JS

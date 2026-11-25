@@ -3,6 +3,8 @@
 # Usage: tools/check-packages.sh [coverage|flathub|arch|slackware|fedora|debian|ubuntu|opensuse|el|alpine|void|void-musl|cheap|containers|all]
 #   cheap      = coverage + flathub + arch + slackware (HTTP only)
 #   containers = fedora debian ubuntu opensuse el alpine void void-musl
+# CARINO_PACKAGES_HERE=1 runs a container leg's query on this machine instead of in a container: for CI
+# jobs that already run inside that distribution's image (Forgejo's runner has no container runtime to call).
 # A single unknown name used to abort a whole transaction; setup.sh now skips unknown names, so a
 # name that rots silently drops a feature instead. This script is how that is noticed.
 cd "$(dirname "$0")/.." || exit 1
@@ -35,6 +37,7 @@ names() { # names <family> [fallback family]: every checkable name the family in
 }
 inContainer() { # inContainer <image> <script> <names...>: prints the names the image cannot find
     local img=$1 script=$2; shift 2
+    if [[ ${CARINO_PACKAGES_HERE:-0} == 1 ]]; then sh -c "$script" _ "$@" 2>/dev/null; return 0; fi
     $CRT pull -q "$img" >/dev/null 2>&1 || return 1
     $CRT run --rm "$img" sh -c "$script" _ "$@" 2>/dev/null
 }
@@ -42,7 +45,7 @@ leg() { # leg <label> <image> <script> <family> [fallback]
     local label=$1 img=$2 script=$3 miss p; local -a all
     mapfile -t all < <(names "$4" "${5:-}")
     printf '\n%s (%s): %d names\n' "$label" "$img" "${#all[@]}"
-    if [[ -z $CRT ]]; then skip "$label: no podman or docker"; return 0; fi
+    if [[ -z $CRT && ${CARINO_PACKAGES_HERE:-0} != 1 ]]; then skip "$label: no podman or docker"; return 0; fi
     miss=$(inContainer "$img" "$script" "${all[@]}" "$SENTINEL") || { skip "$label: $img could not be pulled or run"; return 0; }
     grep -qxF "$SENTINEL" <<<"$miss" || { skip "$label: the query did not report $SENTINEL missing, so it proved nothing"; return 0; }
     for p in "${all[@]}"; do

@@ -1,4 +1,8 @@
-name: checks
+name: checks (Windows)
+
+# Only the Windows checks run on GitHub now (2026-11-25): there is no Windows runner at home. The linux
+# and macos jobs moved to Forgejo (.forgejo/workflows/ci.yml), where they run on every branch pushed there
+# before anything is published; this runs when main is published to GitHub, and on pull requests here.
 
 on:
   push:
@@ -7,28 +11,6 @@ on:
   workflow_dispatch:
 
 jobs:
-  linux:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - name: Syntax, shellcheck, family detection for every distribution, plans, purposes, desktops, arguments, package tables and macos.sh under a fake Mac (all dry runs)
-        run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq shellcheck
-          ./test.sh --network   # --network also asks Flathub about every Flatpak id
-      - name: Every package array in setup.sh names a known family
-        run: ./tools/check-packages.sh coverage   # text only and instant
-      - name: shellcheck
-        run: shellcheck -S warning setup.sh test.sh macos.sh tools/check-packages.sh tools/check-brew.sh tools/check-winget.sh
-
-  macos:
-    runs-on: macos-latest
-    steps:
-      - uses: actions/checkout@v4
-      - name: Dry run of a plan on a real Mac, under the stock /bin/bash 3.2
-        env:
-          CARINO_SETUP_PLAN: technical,purpose=development
-        run: /bin/bash macos.sh dry-run   # /bin/bash, not the newer bash Homebrew puts first on the runner's PATH
-
   windows:
     runs-on: windows-latest
     steps:

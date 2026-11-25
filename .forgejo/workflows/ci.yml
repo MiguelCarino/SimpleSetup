@@ -1,0 +1,60 @@
+# Forgejo CI (moved from the linux and macos jobs of .github/workflows/checks.yml, 2026-11-25): on Carino's
+# own runners, for every branch pushed to Forgejo, so a branch is checked before it is merged or published.
+#   linux  the Beelink (job image node:22-bookworm). test.sh only ever runs setup.sh as a dry run against
+#          os-release fixtures, so one Debian image covers every family; no real distribution is needed.
+#   macos  the owner's Apple Silicon Mac (host mode), whose /bin/bash is the stock 3.2.
+# The windows job stays on GitHub (.github/workflows/checks.yml): there is no Windows runner at home.
+name: checks
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_dispatch: {}
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    runs-on: docker
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install shellcheck
+        run: apt-get update -qq && apt-get install -y -qq shellcheck
+
+      # As a user, not as root: the job container runs as root, and setup.sh
+      # behaves differently for root (no sudo prefix, Atrium run through
+      # runuser), so six of test.sh's checks that pass for a normal user (and
+      # passed on GitHub's non-root runner) fail as root.
+      - name: Syntax, shellcheck, family detection for every distribution, plans, purposes, desktops, arguments, package tables and macos.sh under a fake Mac (all dry runs)
+        run: |
+          useradd -m checker
+          chown -R checker .
+          su checker -s /bin/bash -c './test.sh --network' </dev/null   # --network also asks Flathub about every Flatpak id
+
+      - name: Every package array in setup.sh names a known family
+        run: ./tools/check-packages.sh coverage   # text only and instant
+
+      - name: shellcheck
+        run: shellcheck -S warning setup.sh test.sh macos.sh tools/check-packages.sh tools/check-brew.sh tools/check-winget.sh
+
+  macos:
+    runs-on: macos
+    # The Mac runs only when it is awake: on every branch this job would sit queued and leave branches
+    # "pending". So it checks main (and runs by hand); branches get the Linux checks.
+    if: github.ref_name == github.event.repository.default_branch || github.event_name == 'workflow_dispatch'
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      # Dry run: macos.sh prints every command and changes nothing on the Mac.
+      - name: Dry run of a plan on a real Mac, under the stock /bin/bash 3.2
+        env:
+          CARINO_SETUP_PLAN: technical,purpose=development
+        run: /bin/bash macos.sh dry-run   # /bin/bash, not the newer bash Homebrew puts first on PATH
