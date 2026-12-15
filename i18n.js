@@ -9,6 +9,7 @@
 
 const I18N = {
     es: {
+        'JavaScript licence information': 'Información de licencias de JavaScript',
         // Translation sweep: strings that stayed in English
         "More": "Más",
         "Close": "Cerrar",
@@ -181,6 +182,7 @@ const I18N = {
         'Whether to reboot at the end. Default: no.': 'Si reiniciar al final. Por defecto: no.',
     },
     'pt-BR': {
+        'JavaScript licence information': 'Informações de licença do JavaScript',
         // Translation sweep: strings that stayed in English
         "More": "Mais",
         "Close": "Fechar",
@@ -345,6 +347,7 @@ const I18N = {
         'Whether to reboot at the end. Default: no.': 'Se deve reiniciar no final. Padrão: não.',
     },
     ja: {
+        'JavaScript licence information': 'JavaScriptのライセンス情報',
         // Translation sweep: strings that stayed in English
         "More": "その他",
         "Close": "閉じる",
@@ -509,6 +512,7 @@ const I18N = {
         'Whether to reboot at the end. Default: no.': '最後に再起動するかどうか。既定値:no。',
     },
     ru: {
+        'JavaScript licence information': 'Сведения о лицензиях JavaScript',
         // Translation sweep: strings that stayed in English
         "More": "Ещё",
         "Close": "Закрыть",

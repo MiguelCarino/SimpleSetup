@@ -33,6 +33,7 @@
        (shared across *.carino.systems) > localStorage > Gold & Black. -->
   <meta name="theme-color" content="#050505" id="carinoThemeColor">
   <script>
+  // @license magnet:?xt=urn:btih:0b31508aeb0634b347b8270c7bee4d411b5d4109&dn=agpl-3.0.txt AGPL-3.0-or-later
   (function () {
     var d = document.documentElement, t = null;
     function pick(v) { return v === 'gold' ? 'gold' : (v === 'color' || v === 'colour') ? 'color' : null; }
@@ -45,6 +46,7 @@
     var meta = document.getElementById('carinoThemeColor');
     if (meta) meta.content = t === 'gold' ? '#050505' : (dark ? '#0e1420' : '#eef3fc');
   })();
+  // @license-end
   </script>
     <link rel="stylesheet" href="fonts/carino-fonts.css">
     <!-- Tokens and the shared components (landing hero, terminal, copy button,
@@ -493,6 +495,7 @@
      so this sits at its bottom edge. -->
 <div data-carino-about hidden>
   <p><span data-i18n>This page runs entirely in your browser and sends nothing anywhere. The script is one readable file:</span> <a href="https://github.com/MiguelCarino/SimpleSetup/blob/main/setup.sh" target="_blank" rel="noopener">setup.sh</a> · <a href="https://github.com/MiguelCarino/SimpleSetup/blob/main/setup.ps1" target="_blank" rel="noopener">setup.ps1</a> · <a href="https://github.com/MiguelCarino/SimpleSetup/blob/main/macos.sh" target="_blank" rel="noopener">macos.sh</a></p>
+  <p><a href="jslicense.html" rel="jslicense" data-i18n>JavaScript licence information</a></p>
 </div>
 
 <!-- ── The sheets ────────────────────────────────────────────────────
@@ -686,6 +689,7 @@
 
 
 <script>
+    // @license magnet:?xt=urn:btih:0b31508aeb0634b347b8270c7bee4d411b5d4109&dn=agpl-3.0.txt AGPL-3.0-or-later
     /* Localization lives in the deferred dictionary script and follows the fleet
        language resolver. Deferred scripts run after this inline one, so T() resolves
        at call time and falls back to English until the dictionaries exist. */
@@ -1084,9 +1088,11 @@
        plans only (the Windows and macOS tokens are in the arguments sheet),
        so a shared plan is a Linux one by construction. */
     if (deepLinked) { el('tab-linux').click(); openSheet('builderDialog'); }
+    // @license-end
 </script>
 
 <script>
+// @license magnet:?xt=urn:btih:0b31508aeb0634b347b8270c7bee4d411b5d4109&dn=agpl-3.0.txt AGPL-3.0-or-later
 /* Floating OS marks: one appears every second or two at a random spot in
    the side margins (anywhere, but fainter, on a narrow screen), drifts for
    a few seconds and is removed. At most seven at a time; nothing spawns
@@ -1131,6 +1137,7 @@
     }
     (function tick() { spawn(); setTimeout(tick, rnd(900, 2200)); })();
 })();
+// @license-end
 </script>
 
 </body>
