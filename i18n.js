@@ -9,7 +9,7 @@
 
 const I18N = {
     es: {
-        'JavaScript licence information': 'Información de licencias de JavaScript',
+        'JavaScript: every script this page runs is free software, listed with its licence and source for GNU LibreJS.': 'JavaScript: cada script que ejecuta esta página es software libre, listado con su licencia y su código fuente para GNU LibreJS.',
         // Translation sweep: strings that stayed in English
         "More": "Más",
         "Close": "Cerrar",
@@ -182,7 +182,7 @@ const I18N = {
         'Whether to reboot at the end. Default: no.': 'Si reiniciar al final. Por defecto: no.',
     },
     'pt-BR': {
-        'JavaScript licence information': 'Informações de licença do JavaScript',
+        'JavaScript: every script this page runs is free software, listed with its licence and source for GNU LibreJS.': 'JavaScript: cada script que esta página executa é software livre, listado com sua licença e seu código-fonte para o GNU LibreJS.',
         // Translation sweep: strings that stayed in English
         "More": "Mais",
         "Close": "Fechar",
@@ -347,7 +347,7 @@ const I18N = {
         'Whether to reboot at the end. Default: no.': 'Se deve reiniciar no final. Padrão: não.',
     },
     ja: {
-        'JavaScript licence information': 'JavaScriptのライセンス情報',
+        'JavaScript: every script this page runs is free software, listed with its licence and source for GNU LibreJS.': 'JavaScript：このページが実行するスクリプトはすべて自由ソフトウェアです。GNU LibreJS 向けに、それぞれのライセンスとソースを掲載しています。',
         // Translation sweep: strings that stayed in English
         "More": "その他",
         "Close": "閉じる",
@@ -512,7 +512,7 @@ const I18N = {
         'Whether to reboot at the end. Default: no.': '最後に再起動するかどうか。既定値:no。',
     },
     ru: {
-        'JavaScript licence information': 'Сведения о лицензиях JavaScript',
+        'JavaScript: every script this page runs is free software, listed with its licence and source for GNU LibreJS.': 'JavaScript: все скрипты этой страницы — свободные программы; их лицензии и исходный код перечислены для GNU LibreJS.',
         // Translation sweep: strings that stayed in English
         "More": "Ещё",
         "Close": "Закрыть",
